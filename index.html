@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Expense Tracker Pro + Auto Backup</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 10px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 25px;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 70px;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #1e3c72;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active-page {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            border-left: 4px solid #1e3c72;
+            padding-left: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-card.income {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .stat-card.expense {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+
+        .stat-card.remaining {
+            background: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .stat-amount {
+            font-size: 1.5rem;
+            font-weight: bold;
+            word-break: break-word;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn-backup {
+            background: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%);
+            color: #333;
+        }
+
+        .btn-restore {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            margin-top: 10px;
+        }
+
+        .btn-small {
+            background: #1e3c72;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .backup-info {
+            background: #e8f5e9;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #2e7d32;
+        }
+
+        .daily-log-item {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #1e3c72;
+        }
+
+        .daily-date {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .daily-summary {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .daily-summary span {
+            background: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+            flex-wrap: wrap;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+
+        .month-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .download-section {
+            background: #f0f4ff;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            .card {
+                padding: 15px;
+            }
+            .stat-amount {
+                font-size: 1.2rem;
+            }
+            .tab-btn {
+                font-size: 11px;
+                padding: 8px 8px;
+            }
+            .row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav-tabs">
+            <button class="tab-btn active" data-page="page1">📊 Today</button>
+            <button class="tab-btn" data-page="page2">📅 Daily</button>
+            <button class="tab-btn" data-page="page3">📆 Month</button>
+            <button class="tab-btn" data-page="page4">🎯 Goals</button>
+        </div>
+
+        <!-- PAGE 1: DASHBOARD -->
+        <div id="page1" class="page active-page">
+            <div class="card">
+                <h2>📊 Today's Overview</h2>
+                <div class="stats-grid">
+                    <div class="stat-card income">
+                        <div class="stat-label">Income</div>
+                        <div class="stat-amount" id="todayIncome">₹0</div>
+                    </div>
+                    <div class="stat-card expense">
+                        <div class="stat-label">Expenses</div>
+                        <div class="stat-amount" id="todayExpense">₹0</div>
+                    </div>
+                    <div class="stat-card remaining">
+                        <div class="stat-label">Savings</div>
+                        <div class="stat-amount" id="todayRemaining">₹0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backup Section -->
+            <div class="card">
+                <h2>💾 Data Backup & Restore</h2>
+                <button class="btn btn-backup" id="backupBtn">💾 Backup All Data to Phone</button>
+                <button class="btn btn-restore" id="restoreBtn">📂 Restore from Backup File</button>
+                <div class="backup-info" id="backupInfo">
+                    ⏰ Last backup: Never
+                </div>
+                <div class="backup-info" style="background: #fff3e0; color: #e65100; margin-top: 5px;">
+                    💡 Tip: Backup weekly! Your data is safe even if you uninstall the app.
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>➕ Add Transaction</h2>
+                <form id="transactionForm">
+                    <div class="form-group">
+                        <label>📅 Date</label>
+                        <input type="date" id="transactionDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>💰 Type</label>
+                        <select id="type" required>
+                            <option value="expense">Expense</option>
+                            <option value="income">Income</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>📂 Category</label>
+                        <select id="category" required>
+                            <option value="Fuel">Fuel ⛽</option>
+                            <option value="Rent">Rent 🏠</option>
+                            <option value="Groceries">Groceries 🛒</option>
+                            <option value="Eating Out">Eating Out 🍕</option>
+                            <option value="Utilities">Utilities 💡</option>
+                            <option value="Entertainment">Entertainment 🎬</option>
+                            <option value="Transport">Transport 🚗</option>
+                            <option value="Healthcare">Healthcare 💊</option>
+                            <option value="Shopping">Shopping 🛍️</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Other Income">Other Income</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>💵 Amount (₹)</label>
+                        <input type="number" id="amount" required step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>📝 Description</label>
+                        <input type="text" id="description" placeholder="Optional">
+                    </div>
+                    <button type="submit" class="btn">✅ Add Transaction</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- PAGE 2: DAILY LOG WITH DOWNLOAD -->
+        <div id="page2" class="page">
+            <div class="card">
+                <h2>📅 Daily Log</h2>
+                
+                <div class="download-section">
+                    <h3 style="margin-bottom: 12px; font-size: 1rem;">📥 Download Daily Summary (CSV)</h3>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Select Date</label>
+                            <input type="date" id="downloadDateInput">
+                        </div>
+                        <button class="btn-small" id="downloadSingleDayBtn" style="background: #11998e;">Download Single Day</button>
+                    </div>
+                    <button class="btn-download btn" id="downloadAllDaysBtn" style="margin-top: 10px;">📥 Download ALL Days Summary</button>
+                </div>
+
+                <div id="dailyLogContainer"></div>
+            </div>
+        </div>
+
+        <!-- PAGE 3: MONTHLY SUMMARY WITH DOWNLOAD -->
+        <div id="page3" class="page">
+            <div class="card">
+                <h2>📆 Monthly Summary</h2>
+                
+                <div class="download-section">
+                    <h3 style="margin-bottom: 12px; font-size: 1rem;">📥 Download Monthly Summary (CSV)</h3>
+                    <div class="row">
+                        <div class="form-group">
+                            <label>Select Month</label>
+                            <input type="month" id="downloadMonthInput">
+                        </div>
+                        <button class="btn-small" id="downloadSingleMonthBtn" style="background: #11998e;">Download Single Month</button>
+                    </div>
+                    <button class="btn-download btn" id="downloadAllMonthsBtn" style="margin-top: 10px;">📥 Download ALL Months Summary</button>
+                </div>
+
+                <div id="monthlyContainer"></div>
+            </div>
+        </div>
+
+        <!-- PAGE 4: GOALS -->
+        <div id="page4" class="page">
+            <div class="card">
+                <h2>🎯 Add New Goal</h2>
+                <div class="form-group">
+                    <label>Goal Name</label>
+                    <input type="text" id="newGoalName" placeholder="e.g., Buy Car, House, Vacation">
+                </div>
+                <div class="form-group">
+                    <label>Target Amount (₹)</label>
+                    <input type="number" id="newGoalTarget" placeholder="e.g., 500000">
+                </div>
+                <button class="btn" id="addGoalBtn">+ Create Goal</button>
+            </div>
+
+            <div class="card">
+                <h2>📊 My Goals</h2>
+                <div id="goalsListContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load data
+        let transactions = JSON.parse(localStorage.getItem('transactions_final')) || [];
+        let goals = JSON.parse(localStorage.getItem('goals_final')) || [];
+
+        // Load last backup date
+        let lastBackup = localStorage.getItem('lastBackup') || 'Never';
+
+        document.getElementById('transactionDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('downloadDateInput').value = new Date().toISOString().split('T')[0];
+        document.getElementById('downloadMonthInput').value = new Date().toISOString().slice(0, 7);
+        document.getElementById('backupInfo').innerHTML = `⏰ Last backup: ${lastBackup}`;
+
+        function saveTransactions() {
+            localStorage.setItem('transactions_final', JSON.stringify(transactions));
+        }
+
+        function saveGoals() {
+            localStorage.setItem('goals_final', JSON.stringify(goals));
+        }
+
+        // BACKUP FUNCTION - Saves all data to phone storage
+        function backupData() {
+            const backupData = {
+                version: "1.0",
+                backupDate: new Date().toISOString(),
+                transactions: transactions,
+                goals: goals
+            };
+            
+            const dataStr = JSON.stringify(backupData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            const date = new Date().toISOString().split('T')[0];
+            
+            link.href = url;
+            link.setAttribute('download', `ExpenseTracker_Backup_${date}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            // Save backup date
+            const now = new Date().toLocaleString();
+            localStorage.setItem('lastBackup', now);
+            document.getElementById('backupInfo').innerHTML = `⏰ Last backup: ${now}`;
+            
+            alert('✅ Backup saved to your Downloads folder!\nFile name: ExpenseTracker_Backup_' + date + '.json');
+        }
+
+        // RESTORE FUNCTION - Loads data from backup file
+        function restoreData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'application/json';
+            
+            input.onchange = function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const backupData = JSON.parse(e.target.result);
+                        
+                        if (backupData.transactions && backupData.goals) {
+                            transactions = backupData.transactions;
+                            goals = backupData.goals;
+                            saveTransactions();
+                            saveGoals();
+                            
+                            // Refresh all pages
+                            updateDashboard();
+                            updateDailyLog();
+                            updateMonthlySummary();
+                            updateGoalsPage();
+                            
+                            alert('✅ Data restored successfully!\n' + 
+                                  'Transactions: ' + transactions.length + '\n' +
+                                  'Goals: ' + goals.length);
+                        } else {
+                            alert('Invalid backup file format');
+                        }
+                    } catch (error) {
+                        alert('Error reading backup file. Make sure you selected the correct file.');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        // Download CSV function
+        function downloadCSV(filename, data) {
+            const blob = new Blob([data], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Download Single Day Summary
+        function downloadSingleDay() {
+            const date = document.getElementById('downloadDateInput').value;
+            if (!date) {
+                alert('Select a date first');
+                return;
+            }
+
+            const dayTransactions = transactions.filter(t => t.date === date);
+            if (dayTransactions.length === 0) {
+                alert(`No transactions found for ${date}`);
+                return;
+            }
+
+            let income = 0, expense = 0;
+            const rows = [['Date', 'Type', 'Category', 'Description', 'Amount (₹)']];
+            
+            dayTransactions.forEach(t => {
+                if (t.type === 'income') income += t.amount;
+                else expense += t.amount;
+                rows.push([t.date, t.type, t.category, t.description || '-', t.amount]);
+            });
+            
+            rows.push([`Total Income: ${income}`, '', '', '', '']);
+            rows.push([`Total Expenses: ${expense}`, '', '', '', '']);
+            rows.push([`Net Savings: ${income - expense}`, '', '', '', '']);
+            
+            const csvContent = rows.map(row => row.join(',')).join('\n');
+            downloadCSV(`daily_summary_${date}.csv`, csvContent);
+            alert(`Downloaded summary for ${date}`);
+        }
+
+        // Download ALL Days Summary
+        function downloadAllDays() {
+            if (transactions.length === 0) {
+                alert('No transactions found');
+                return;
+            }
+
+            const grouped = {};
+            transactions.forEach(trans => {
+                if (!grouped[trans.date]) {
+                    grouped[trans.date] = { income: 0, expense: 0, transactions: [] };
+                }
+                if (trans.type === 'income') grouped[trans.date].income += trans.amount;
+                else grouped[trans.date].expense += trans.amount;
+                grouped[trans.date].transactions.push(trans);
+            });
+
+            const rows = [['Date', 'Total Income (₹)', 'Total Expenses (₹)', 'Net Savings (₹)', 'Transactions Count']];
+            
+            Object.keys(grouped).sort().reverse().forEach(date => {
+                const day = grouped[date];
+                const savings = day.income - day.expense;
+                rows.push([date, day.income.toFixed(2), day.expense.toFixed(2), savings.toFixed(2), day.transactions.length]);
+            });
+            
+            const csvContent = rows.map(row => row.join(',')).join('\n');
+            downloadCSV(`all_days_summary.csv`, csvContent);
+            alert('Downloaded ALL days summary');
+        }
+
+        // Download Single Month Summary
+        function downloadSingleMonth() {
+            const month = document.getElementById('downloadMonthInput').value;
+            if (!month) {
+                alert('Select a month first');
+                return;
+            }
+
+            const monthTransactions = transactions.filter(t => t.date.startsWith(month));
+            if (monthTransactions.length === 0) {
+                alert(`No transactions found for ${month}`);
+                return;
+            }
+
+            let totalIncome = 0, totalExpense = 0;
+            const categorySummary = {};
+            
+            const rows = [['Date', 'Type', 'Category', 'Description', 'Amount (₹)']];
+            
+            monthTransactions.forEach(t => {
+                if (t.type === 'income') totalIncome += t.amount;
+                else totalExpense += t.amount;
+                
+                if (!categorySummary[t.category]) {
+                    categorySummary[t.category] = { income: 0, expense: 0 };
+                }
+                if (t.type === 'income') categorySummary[t.category].income += t.amount;
+                else categorySummary[t.category].expense += t.amount;
+                
+                rows.push([t.date, t.type, t.category, t.description || '-', t.amount]);
+            });
+            
+            rows.push(['', '', '', '', '']);
+            rows.push(['SUMMARY', '', '', '', '']);
+            rows.push([`Total Income: ${totalIncome.toFixed(2)}`, '', '', '', '']);
+            rows.push([`Total Expenses: ${totalExpense.toFixed(2)}`, '', '', '', '']);
+            rows.push([`Net Savings: ${(totalIncome - totalExpense).toFixed(2)}`, '', '', '', '']);
+            rows.push(['', '', '', '', '']);
+            rows.push(['Category Breakdown', '', '', '', '']);
+            
+            for (const [cat, amounts] of Object.entries(categorySummary)) {
+                rows.push([`${cat} - Income: ${amounts.income.toFixed(2)}`, '', '', '', '']);
+                rows.push([`${cat} - Expense: ${amounts.expense.toFixed(2)}`, '', '', '', '']);
+            }
+            
+            const csvContent = rows.map(row => row.join(',')).join('\n');
+            downloadCSV(`monthly_summary_${month}.csv`, csvContent);
+            alert(`Downloaded summary for ${month}`);
+        }
+
+        // Download ALL Months Summary
+        function downloadAllMonths() {
+            if (transactions.length === 0) {
+                alert('No transactions found');
+                return;
+            }
+
+            const monthly = {};
+            transactions.forEach(trans => {
+                const month = trans.date.substring(0, 7);
+                if (!monthly[month]) {
+                    monthly[month] = { income: 0, expense: 0 };
+                }
+                if (trans.type === 'income') monthly[month].income += trans.amount;
+                else monthly[month].expense += trans.amount;
+            });
+
+            const rows = [['Month', 'Total Income (₹)', 'Total Expenses (₹)', 'Net Savings (₹)', 'Savings %']];
+            
+            Object.keys(monthly).sort().reverse().forEach(month => {
+                const data = monthly[month];
+                const savings = data.income - data.expense;
+                const savingsPercent = data.income > 0 ? ((savings / data.income) * 100).toFixed(1) : 0;
+                rows.push([month, data.income.toFixed(2), data.expense.toFixed(2), savings.toFixed(2), `${savingsPercent}%`]);
+            });
+            
+            const csvContent = rows.map(row => row.join(',')).join('\n');
+            downloadCSV(`all_months_summary.csv`, csvContent);
+            alert('Downloaded ALL months summary');
+        }
+
+        // Update Page 1
+        function updateDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            let todayIncome = 0, todayExpense = 0;
+            
+            transactions.forEach(t => {
+                if (t.date === today) {
+                    if (t.type === 'income') todayIncome += t.amount;
+                    else todayExpense += t.amount;
+                }
+            });
+            
+            document.getElementById('todayIncome').innerHTML = `₹${todayIncome.toFixed(2)}`;
+            document.getElementById('todayExpense').innerHTML = `₹${todayExpense.toFixed(2)}`;
+            document.getElementById('todayRemaining').innerHTML = `₹${(todayIncome - todayExpense).toFixed(2)}`;
+        }
+
+        // Page 2: Daily Log
+        function updateDailyLog() {
+            const container = document.getElementById('dailyLogContainer');
+            
+            if (transactions.length === 0) {
+                container.innerHTML = '<div class="daily-log-item" style="text-align: center;">No transactions yet</div>';
+                return;
+            }
+            
+            const grouped = {};
+            transactions.forEach(trans => {
+                if (!grouped[trans.date]) {
+                    grouped[trans.date] = { income: 0, expense: 0, transactions: [] };
+                }
+                if (trans.type === 'income') grouped[trans.date].income += trans.amount;
+                else grouped[trans.date].expense += trans.amount;
+                grouped[trans.date].transactions.push(trans);
+            });
+            
+            const sortedDates = Object.keys(grouped).sort().reverse();
+            
+            container.innerHTML = sortedDates.map(date => {
+                const day = grouped[date];
+                const savings = day.income - day.expense;
+                
+                return `
+                    <div class="daily-log-item">
+                        <div class="daily-date">📅 ${date}</div>
+                        <div class="daily-summary">
+                            <span style="color: #11998e;">💰 Income: ₹${day.income.toFixed(2)}</span>
+                            <span style="color: #eb3349;">💸 Expenses: ₹${day.expense.toFixed(2)}</span>
+                            <span style="color: #f2994a;">📈 Savings: ₹${savings.toFixed(2)}</span>
+                        </div>
+                        <div class="daily-transactions">
+                            <strong>Transactions:</strong>
+                            ${day.transactions.map(t => `
+                                <div class="transaction-item">
+                                    <span><strong>${t.category}</strong></span>
+                                    <span>${t.description || '-'}</span>
+                                    <span style="${t.type === 'income' ? 'color:#11998e' : 'color:#eb3349'}">
+                                        ${t.type === 'income' ? '+' : '-'} ₹${t.amount.toFixed(2)}
+                                    </span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Page 3: Monthly Summary
+        function updateMonthlySummary() {
+            const container = document.getElementById('monthlyContainer');
+            
+            if (transactions.length === 0) {
+                container.innerHTML = '<div class="month-card" style="text-align: center;">No data yet</div>';
+                return;
+            }
+            
+            const monthly = {};
+            transactions.forEach(trans => {
+                const month = trans.date.substring(0, 7);
+                if (!monthly[month]) {
+                    monthly[month] = { income: 0, expense: 0 };
+                }
+                if (trans.type === 'income') monthly[month].income += trans.amount;
+                else monthly[month].expense += trans.amount;
+            });
+            
+            const sortedMonths = Object.keys(monthly).sort().reverse();
+            
+            container.innerHTML = sortedMonths.map(month => {
+                const data = monthly[month];
+                const savings = data.income - data.expense;
+                const savingsPercent = data.income > 0 ? (savings / data.income * 100).toFixed(1) : 0;
+                
+                return `
+                    <div class="month-card">
+                        <h3 style="color: #1e3c72;">📆 ${month}</h3>
+                        <div class="stats-grid" style="margin-top: 15px;">
+                            <div class="stat-card income" style="padding: 12px;">
+                                <div class="stat-label">Income</div>
+                                <div class="stat-amount" style="font-size: 1.2rem;">₹${data.income.toFixed(2)}</div>
+                            </div>
+                            <div class="stat-card expense" style="padding: 12px;">
+                                <div class="stat-label">Expenses</div>
+                                <div class="stat-amount" style="font-size: 1.2rem;">₹${data.expense.toFixed(2)}</div>
+                            </div>
+                            <div class="stat-card remaining" style="padding: 12px;">
+                                <div class="stat-label">Savings</div>
+                                <div class="stat-amount" style="font-size: 1.2rem;">₹${savings.toFixed(2)}</div>
+                                <div style="font-size: 0.7rem;">(${savingsPercent}%)</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Page 4: Goals
+        function updateGoalsPage() {
+            const container = document.getElementById('goalsListContainer');
+            
+            if (goals.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 30px; color: #666;">✨ No goals yet. Create your first goal above!</div>';
+                return;
+            }
+            
+            container.innerHTML = goals.map(goal => {
+                const percentage = (goal.current / goal.target) * 100;
+                const remaining = goal.target - goal.current;
+                
+                return `
+                    <div style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); border-radius: 15px; padding: 15px; margin-bottom: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
+                            <div style="font-size: 1.2rem; font-weight: bold; color: #1e3c72;">🎯 ${goal.name}</div>
+                            <button class="btn-small" style="background: #eb3349;" onclick="deleteGoal(${goal.id})">Delete</button>
+                        </div>
+                        
+                        <div style="background: #e0e0e0; border-radius: 10px; height: 30px; overflow: hidden; margin: 12px 0;">
+                            <div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); height: 100%; width: ${Math.min(percentage, 100)}%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 0.8rem;">
+                                ${percentage.toFixed(1)}%
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 12px 0;">
+                            <div style="background: white; padding: 8px 10px; border-radius: 10px; text-align: center; flex: 1;">
+                                <div style="font-size: 0.7rem; color: #666;">Target</div>
+                                <strong>₹${goal.target.toLocaleString('en-IN')}</strong>
+                            </div>
+                            <div style="background: white; padding: 8px 10px; border-radius: 10px; text-align: center; flex: 1;">
+                                <div style="font-size: 0.7rem; color: #666;">Saved</div>
+                                <strong style="color: #11998e;">₹${goal.current.toLocaleString('en-IN')}</strong>
+                            </div>
+                            <div style="background: white; padding: 8px 10px; border-radius: 10px; text-align: center; flex: 1;">
+                                <div style="font-size: 0.7rem; color: #666;">Left</div>
+                                <strong style="color: #eb3349;">₹${remaining.toLocaleString('en-IN')}</strong>
+                            </div>
+                        </div>
+                        
+                        <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;">
+                            <input type="number" id="updateAmount_${goal.id}" placeholder="Amount (₹)" style="flex: 2; padding: 10px; border: 1px solid #ccc; border-radius: 10px;">
+                            <button class="btn-small" onclick="addToGoal(${goal.id})" style="flex: 1;">+ Add</button>
+                            <button class="btn-small" style="background: #eb3349; flex: 1;" onclick="subtractFromGoal(${goal.id})">- Use</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Goal functions
+        function addNewGoal() {
+            const name = document.getElementById('newGoalName').value.trim();
+            const target = parseFloat(document.getElementById('newGoalTarget').value);
+            
+            if (!name || isNaN(target) || target <= 0) {
+                alert('Please enter a valid goal name and target amount');
+                return;
+            }
+            
+            goals.push({ id: Date.now(), name: name, target: target, current: 0 });
+            saveGoals();
+            updateGoalsPage();
+            document.getElementById('newGoalName').value = '';
+            document.getElementById('newGoalTarget').value = '';
+            alert('✓ Goal created!');
+        }
+
+        window.deleteGoal = function(id) {
+            if (confirm('Delete this goal?')) {
+                goals = goals.filter(g => g.id !== id);
+                saveGoals();
+                updateGoalsPage();
+            }
+        }
+
+        window.addToGoal = function(id) {
+            const amount = parseFloat(document.getElementById(`updateAmount_${id}`).value);
+            if (isNaN(amount) || amount <= 0) return alert('Enter valid amount');
+            const goal = goals.find(g => g.id === id);
+            if (goal) {
+                goal.current += amount;
+                saveGoals();
+                updateGoalsPage();
+            }
+        }
+
+        window.subtractFromGoal = function(id) {
+            const amount = parseFloat(document.getElementById(`updateAmount_${id}`).value);
+            if (isNaN(amount) || amount <= 0) return alert('Enter valid amount');
+            const goal = goals.find(g => g.id === id);
+            if (goal) {
+                goal.current = Math.max(0, goal.current - amount);
+                saveGoals();
+                updateGoalsPage();
+            }
+        }
+
+        // Add transaction
+        function addTransaction(e) {
+            e.preventDefault();
+            const date = document.getElementById('transactionDate').value;
+            const type = document.getElementById('type').value;
+            const category = document.getElementById('category').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const description = document.getElementById('description').value;
+            
+            if (!date || isNaN(amount) || amount <= 0) return alert('Fill all fields');
+            
+            transactions.push({ id: Date.now() + Math.random(), date, type, category, amount, description: description || '' });
+            saveTransactions();
+            updateDashboard();
+            updateDailyLog();
+            updateMonthlySummary();
+            
+            document.getElementById('transactionForm').reset();
+            document.getElementById('transactionDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('type').value = 'expense';
+            alert('✓ Transaction added!');
+        }
+
+        // Tabs
+        function setupTabs() {
+            document.querySelectorAll('.tab-btn').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const pageId = tab.dataset.page;
+                    document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+                    document.getElementById(pageId).classList.add('active-page');
+                    document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    if (pageId === 'page2') updateDailyLog();
+                    if (pageId === 'page3') updateMonthlySummary();
+                    if (pageId === 'page4') updateGoalsPage();
+                });
+            });
+        }
+
+        // Event listeners
+        document.getElementById('backupBtn').addEventListener('click', backupData);
+        document.getElementById('restoreBtn').addEventListener('click', restoreData);
+        document.getElementById('downloadSingleDayBtn').addEventListener('click', downloadSingleDay);
+        document.getElementById('downloadAllDaysBtn').addEventListener('click', downloadAllDays);
+        document.getElementById('downloadSingleMonthBtn').addEventListener('click', downloadSingleMonth);
+        document.getElementById('downloadAllMonthsBtn').addEventListener('click', downloadAllMonths);
+        document.getElementById('transactionForm').addEventListener('submit', addTransaction);
+        document.getElementById('addGoalBtn').addEventListener('click', addNewGoal);
+        
+        setupTabs();
+        updateDashboard();
+        updateDailyLog();
+        updateMonthlySummary();
+        updateGoalsPage();
+    </script>
+</body>
+</html>
